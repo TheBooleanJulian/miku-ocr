@@ -118,15 +118,12 @@ Versioned with [semantic versioning](https://semver.org/) — MAJOR for breaking
 
 Found a bug or have a suggestion? [Submit it here](https://forms.gle/qRCimSyoosWyNwXdA).
 
+<!-- tbj:license:start · managed by tbj-brand — edits inside are overwritten -->
 ## License
 
 This project is dual licensed.
 
-- Community Edition — [GNU Affero General Public License v3 (AGPLv3)](LICENSE). Free to use, modify, and self-host. If you distribute a modified version or run it as a network service, you must make the corresponding source available.
-- Commercial License — for organisations that want to embed, modify, or distribute this software without AGPLv3's obligations. See [COMMERCIAL-LICENSE.md](COMMERCIAL-LICENSE.md).
+- **Community Edition** — [GNU Affero General Public License v3 (AGPLv3)](LICENSE). Free to use, modify, and self-host. If you distribute a modified version or run it as a network service, you must make the corresponding source available.
+- **Commercial License** — for organisations that want to embed, modify, or distribute this software without AGPLv3's obligations. See [COMMERCIAL-LICENSE.md](COMMERCIAL-LICENSE.md).
+<!-- tbj:license:end -->
 
----
-
-<div align="center">
-<sub>Built by <a href="https://github.com/TheBooleanJulian">@TheBooleanJulian</a></sub>
-</div>
