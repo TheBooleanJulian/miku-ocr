@@ -4,29 +4,21 @@ on:
   push:
     branches: [dev]
   pull_request:
-    branches: [main]
+    branches: [main, dev]
+
+permissions:
+  contents: read
 
 jobs:
-  smoke-test:
-    name: Smoke Test
+  test:
+    name: Worker tests
     runs-on: ubuntu-latest
-
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
-
-      - name: Set up Python 3.12
-        uses: actions/setup-python@v5
+      - uses: actions/setup-node@v4
         with:
-          python-version: "3.12"
-
-      - name: Install dependencies
-        run: pip install -r requirements.txt
-
-      - name: Syntax check
-        run: python -m py_compile main.py
-
-      - name: Import check
-        env:
-          TELEGRAM_BOT_TOKEN: "dummy_token_for_import_check"
-          FREELLMAPI_API_KEY: "dummy_key_for_import_check"
-        run: python -c "import main; print('Imports OK')"
+          node-version: "22"
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: npm test

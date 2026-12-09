@@ -4,10 +4,9 @@
 
 **A Telegram bot that reads text out of images — English, Japanese, or Chinese — and hands it back clean and copy-paste-ready, with optional translation between the three.**
 
-![Version](https://img.shields.io/badge/version-0.5.0-00D4C8)
-![Python](https://img.shields.io/badge/-Python-3776AB?logo=python&logoColor=white)
+![Version](https://img.shields.io/badge/version-0.6.0-00D4C8)
+![Cloudflare Workers](https://img.shields.io/badge/-Cloudflare%20Workers-F38020?logo=cloudflare&logoColor=white)
 ![Telegram](https://img.shields.io/badge/-Telegram-26A5E4?logo=telegram&logoColor=white)
-![FreeLLMAPI](https://img.shields.io/badge/-FreeLLMAPI-D4A017)
 ![License](https://img.shields.io/badge/license-AGPLv3%20%2F%20Commercial-00D4C8.svg)
 
 </div>
@@ -18,9 +17,9 @@
 
 ## What it does
 
-Miku OCR is a Telegram bot that transcribes English, Japanese, or Chinese text from any image you send it. Forward a screenshot, paste a photo from clipboard, or drop an uncompressed file — Miku reads the text and returns it in a monospace block you can tap-and-hold to copy in one go. By default she just transcribes; send `/translate en`, `/translate ja`, or `/translate zh` to have her translate between the three languages instead, and `/translate off` to go back to transcribe-only. Images are automatically downscaled before the API call to keep costs low without hurting accuracy.
+Miku OCR is a Telegram bot that transcribes English, Japanese, or Chinese text from any image you send it. Forward a screenshot, paste a photo from clipboard, or drop an uncompressed file — Miku reads the text and returns it in a monospace block you can tap-and-hold to copy in one go. By default she just transcribes; send `/translate en`, `/translate ja`, or `/translate zh` to have her translate between the three languages instead, and `/translate off` to go back to transcribe-only.
 
-Miku runs on a self-hosted [FreeLLMAPI](https://github.com/tashfeenahmed/freellmapi) instance — an OpenAI-compatible proxy that routes requests across free-tier quota from multiple LLM providers — rather than a paid API key.
+Miku runs as a Cloudflare Worker. Telegram calls its webhook, and the vision model is reached through the fleet's LLM gateway ([thebooleanjulian-llm](https://github.com/TheBooleanJulian/thebooleanjulian-llm)), so the bot holds no provider keys. The only thing stored is each chat's `/translate` setting.
 
 ## Features
 
@@ -29,17 +28,17 @@ Miku runs on a self-hosted [FreeLLMAPI](https://github.com/tashfeenahmed/freellm
 - Reads English, Japanese, and Chinese
 - Optional translation between those three languages via `/translate <en|ja|zh>` (transcribe-only by default; `/translate off` to revert)
 - Returns text in a monospace block for easy one-tap copying
-- Downscales images to a max edge of 1568px and re-encodes as JPEG before upload — the primary cost-control lever
+- Uses Telegram's own compressed photo size (no re-encoding needed); uncompressed image files up to 5 MB
 - Splits very long transcripts across multiple messages so nothing is truncated
-- Runs on free-tier vision models via a self-hosted FreeLLMAPI proxy
+- A few images per user per minute, so one heavy sender can't run up the model bill
 
 ## Tech Stack
 
 | Layer | Choice |
 |---|---|
-| Bot | python-telegram-bot 21.6 (polling) |
-| AI | Free-tier vision models via a self-hosted [FreeLLMAPI](https://github.com/tashfeenahmed/freellmapi) proxy (OpenAI-compatible) |
-| Image processing | Pillow |
+| Bot | Cloudflare Worker (webhook), [thebooleanjulian-bot-core](https://github.com/TheBooleanJulian/thebooleanjulian-bot-core) JS edition |
+| AI | Vision models through the [thebooleanjulian-llm](https://github.com/TheBooleanJulian/thebooleanjulian-llm) gateway (use cases `ocr-transcribe`, `ocr-translate`; Gemini → Claude → GPT fallback) |
+| Data | Supabase Postgres via Hyperdrive, schema `miku_ocr` (translate mode per chat) |
 
 ## Screenshots
 
@@ -48,35 +47,33 @@ The logo/hero image above (`assets/miku ocr logo v1.png`) is the only image asse
 ## Quick Start
 
 ```bash
-git clone <repo>
+git clone https://github.com/TheBooleanJulian/miku-ocr
 cd miku-ocr
-pip install -r requirements.txt
-cp .env.example .env
-# fill in the values in .env — see Configuration below
-python main.py
+npm install
+npm test            # the whole webhook flow against an embedded Postgres, gateway and Telegram faked
 ```
 
-The bot polls Telegram for updates — no public URL or webhook needed. You'll also need a running FreeLLMAPI instance (self-hosted; see its repo for setup) with at least one vision-capable provider key configured.
+## Going live
 
-## Configuration
+Model access needs no key: the Worker reaches the gateway through its `LLM` service binding, and the gateway knows the `miku-ocr` service.
 
-| Variable | Required | Description |
-|---|---|---|
-| `TELEGRAM_BOT_TOKEN` | ✅ | Token from [@BotFather](https://t.me/BotFather) |
-| `FREELLMAPI_API_KEY` | ✅ | Unified key from your self-hosted FreeLLMAPI dashboard |
-| `FREELLMAPI_BASE_URL` | ❌ | FreeLLMAPI's `/v1` endpoint. Defaults to `http://localhost:3001/v1` |
-| `FREELLMAPI_MODEL` | ❌ | Model id to pin, or `auto` (default) to use FreeLLMAPI's fallback chain |
+1. **Database.** In `thebooleanjulian-db`: `node scripts/apply.mjs <supabase.env> --only 20261210090000`, then `node scripts/provision.mjs <supabase.env> miku_ocr <secrets/db>`. It prints a Hyperdrive id.
+2. **Config.** Put that id in `wrangler.jsonc` and uncomment `hyperdrive` and `routes`. Set `BOT_USERNAME`.
+3. **Secrets** (`npx wrangler secret put <NAME>`): `BOT_TOKEN` (from [@BotFather](https://t.me/BotFather)) and `WEBHOOK_SECRET` (any long random string). For `npx wrangler dev`, copy `.dev.vars.example` to `.dev.vars`.
+4. **Deploy.** `npx wrangler deploy`, then open `/healthz`: both checks should say `ok`.
+5. **Webhook.** `https://api.telegram.org/bot<BOT_TOKEN>/setWebhook?url=https://miku-ocr.thebooleanjulian.dev/webhook&secret_token=<WEBHOOK_SECRET>`. This also stops the old polling bot from receiving updates, so shut down its Zeabur service.
+6. Add the repo to `thebooleanjulian-bot-core/deploy/workers-fleet.json` so bot-core updates redeploy it.
 
 ## Project Structure
 
 ```
 miku-ocr/
-|-- main.py
-|-- index.html
-|-- requirements.txt
-|-- .env.example
-|-- LICENSE
-|-- COMMERCIAL-LICENSE.md
+|-- worker.js          webhook, commands, gateway + database calls
+|-- core.js            prompts, language parsing, reply formatting (pure)
+|-- schema.sql         copy of the thebooleanjulian-db migration, for tests
+|-- wrangler.jsonc
+|-- test/
+|-- index.html         landing page
 `-- assets/
 ```
 
@@ -92,15 +89,12 @@ miku-ocr/
 - [x] English, Japanese, and Chinese OCR
 - [x] Optional translation between English, Japanese, and Chinese via `/translate`
 - [x] Migrated from the Claude API to a self-hosted FreeLLMAPI proxy over free-tier providers
+- [x] Ported to a Cloudflare Worker (webhook) on the fleet LLM gateway, with tests, CI and per-user rate limiting
 
 **Planned / Suggestions**
 
 - Table-aware / structured extraction for tabular images
 - Export to an editable document format (Word / Google Docs)
-- Automated tests for the Telegram handlers and OCR integration
-- CI workflow for linting and smoke-testing on push
-- Webhook mode as an alternative to polling, for lower-resource always-on hosting
-- Per-user rate limiting to bound API cost from a single heavy sender
 - Batch handling for multiple images sent in one message/album
 - Basic usage logging/dashboard (request volume, error rate) for operating at scale
 
@@ -108,6 +102,7 @@ miku-ocr/
 
 Versioned with [semantic versioning](https://semver.org/) — MAJOR for breaking changes, MINOR for new features, PATCH for fixes.
 
+- **v0.6.0** — *2026-12-10* — Ported from a Python polling bot on Zeabur to a Cloudflare Worker: webhook, model calls through the thebooleanjulian-llm gateway (no provider keys in the bot), `/translate` setting kept in Supabase, per-user rate limit, tests and CI. Large uncompressed images are no longer downscaled; files over 5 MB are refused
 - **v0.5.0** — *2026-08-02* — Japanese and Chinese OCR support; optional `/translate` mode between English, Japanese, and Chinese; migrated from the Claude API to a self-hosted FreeLLMAPI proxy over free-tier providers
 - **v0.4.0** — *2026-08-02* — Landing page ([index.html](index.html)); dual AGPLv3/commercial licensing; expanded roadmap
 - **v0.3.1** — *2026-08-02* — Silenced the `httpx` logger so the bot token no longer leaks into request logs

@@ -1,0 +1,3 @@
+# Local `npx wrangler dev` only. In production these are Worker secrets: npx wrangler secret put <NAME>
+BOT_TOKEN=your_telegram_bot_token_from_botfather
+WEBHOOK_SECRET=any_long_random_string
