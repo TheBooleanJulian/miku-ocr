@@ -1,0 +1,28 @@
+{
+  // Miku OCR on Cloudflare Workers (webhook + Supabase via Hyperdrive).
+  // Data: schema miku_ocr in the shared Supabase project (TheBooleanJulian/thebooleanjulian-db): each chat's translate
+  // mode, nothing else. The Hyperdrive config "miku-ocr-db" logs in as miku_ocr_app, which can only touch that schema.
+  // Model calls: thebooleanjulian-llm service binding (use cases ocr-transcribe / ocr-translate). No provider keys here.
+  // Secrets: BOT_TOKEN, WEBHOOK_SECRET.
+  // Going live (README "Going live"): put the Hyperdrive id in and uncomment `hyperdrive` + `routes`, set the secrets,
+  // deploy, then setWebhook.
+  "name": "miku-ocr",
+  "account_id": "c580c4403524273d1bece674117472dd",
+  "main": "worker.js",
+  // Workers Builds / the bot-core fan-out track bot-core @main; the fan-out sets BOT_CORE_SHA and installs that commit itself.
+  "build": {
+    "command": "node -e \"process.env.BOT_CORE_SHA || require('child_process').execSync('npm install --no-save --no-audit --no-fund github:TheBooleanJulian/thebooleanjulian-bot-core#main', { stdio: 'inherit' })\""
+  },
+  "compatibility_date": "2026-10-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": true,
+  "vars": {
+    "BOT_NAME": "miku-ocr",
+    "BOT_USERNAME": ""
+  },
+  "services": [{ "binding": "LLM", "service": "thebooleanjulian-llm" }],
+  // "hyperdrive": [{ "binding": "HYPERDRIVE", "id": "<miku-ocr-db id from thebooleanjulian-db/scripts/provision.mjs>" }],
+  // "routes": [{ "pattern": "miku-ocr.thebooleanjulian.dev", "custom_domain": true }],
+  "version_metadata": { "binding": "CF_VERSION_METADATA" },
+  "observability": { "enabled": true }
+}
