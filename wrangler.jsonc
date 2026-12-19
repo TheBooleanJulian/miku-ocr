@@ -18,11 +18,11 @@
   "workers_dev": true,
   "vars": {
     "BOT_NAME": "miku-ocr",
-    "BOT_USERNAME": ""
+    "BOT_USERNAME": "mikuocrbot"
   },
   "services": [{ "binding": "LLM", "service": "thebooleanjulian-llm" }],
-  // "hyperdrive": [{ "binding": "HYPERDRIVE", "id": "<miku-ocr-db id from thebooleanjulian-db/scripts/provision.mjs>" }],
-  // "routes": [{ "pattern": "miku-ocr.thebooleanjulian.dev", "custom_domain": true }],
+  "hyperdrive": [{ "binding": "HYPERDRIVE", "id": "214895cde9ce4aaebccbc844984c95c4" }],
+  "routes": [{ "pattern": "miku-ocr.thebooleanjulian.dev", "custom_domain": true }],
   "version_metadata": { "binding": "CF_VERSION_METADATA" },
   "observability": { "enabled": true }
 }
