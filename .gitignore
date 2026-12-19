@@ -1,5 +1,7 @@
 .env
-__pycache__/
-*.pyc
-.venv/
-venv/
+.dev.vars
+node_modules/
+.wrangler/
+.claude/
+*.log
+desktop.ini
