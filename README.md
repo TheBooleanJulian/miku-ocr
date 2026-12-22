@@ -42,7 +42,9 @@ Miku runs as a Cloudflare Worker. Telegram calls its webhook, and the vision mod
 
 ## Screenshots
 
-The logo/hero image above (`assets/miku ocr logo v1.png`) is the only image asset currently in the repo. _Additional in-chat screenshots coming soon._
+The Telegram chat itself is not shown here.
+
+![Status page with uptime, version and commands](docs/screenshots/status.png)
 
 ## Quick Start
 
